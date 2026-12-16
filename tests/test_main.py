@@ -391,3 +391,48 @@ def test_developer_mode_globally_enables_raw_output():
         assert get_raw_output_dir() == RAW_OUTPUT_DIR
     finally:
         configure_developer_mode()
+
+
+def test_resolve_session_id_reads_environment(monkeypatch):
+    """A browser session can be supplied without a password prompt."""
+    from timetree_exporter.cli import resolve_session_id
+
+    monkeypatch.setenv("TIMETREE_SESSION_ID", "browser-session")
+    assert resolve_session_id() == "browser-session"
+
+    monkeypatch.delenv("TIMETREE_SESSION_ID")
+    assert resolve_session_id() is None
+
+
+def test_select_calendar_reuses_session_without_login(monkeypatch):
+    """Supplying a session ID must not call the password login endpoint."""
+    from timetree_exporter import __main__ as main_module
+
+    seen = {}
+
+    class _FakeTimeTreeCalendar:
+        def __init__(self, session_id):
+            seen["session_id"] = session_id
+
+        def get_metadata(self):
+            return [
+                {
+                    "id": "calendar-id",
+                    "name": "Private",
+                    "alias_code": "private-code",
+                    "deactivated_at": None,
+                }
+            ]
+
+    def _fail_login(*_args):
+        raise AssertionError("login should not be called")
+
+    monkeypatch.setattr(main_module, "login", _fail_login)
+    monkeypatch.setattr(main_module, "TimeTreeCalendar", _FakeTimeTreeCalendar)
+
+    calendar = main_module.select_calendar(
+        None, None, "private-code", session_id="browser-session"
+    )
+
+    assert seen["session_id"] == "browser-session"
+    assert calendar.metadata["name"] == "Private"

@@ -25,6 +25,7 @@ __all__ = [
     "raw_output_dir",
     "resolve_email",
     "resolve_password",
+    "resolve_session_id",
 ]
 
 
@@ -128,6 +129,15 @@ def resolve_email(cli_email):
     if env_email:
         return env_email
     return input("Enter your email address: ")
+
+
+def resolve_session_id():
+    """Resolve an existing browser session ID from the environment.
+
+    The value is intentionally not accepted as a CLI argument, where it
+    could leak through shell history or process listings.
+    """
+    return os.environ.get("TIMETREE_SESSION_ID") or None
 
 
 def resolve_password():

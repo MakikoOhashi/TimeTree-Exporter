@@ -13,6 +13,7 @@ from timetree_exporter.cli import (
     parse_args,
     resolve_email,
     resolve_password,
+    resolve_session_id,
 )
 from timetree_exporter.config import configure_developer_mode
 from timetree_exporter.exporter import Exporter
@@ -20,10 +21,16 @@ from timetree_exporter.exporter import Exporter
 logger = logging.getLogger(__name__)
 
 
-def select_calendar(email: str, password: str, calendar_code: str):
-    """Authenticate and select a calendar."""
+def select_calendar(
+    email: str | None,
+    password: str | None,
+    calendar_code: str,
+    session_id: str | None = None,
+):
+    """Authenticate (or reuse a browser session) and select a calendar."""
     use_code = bool(calendar_code)
-    session_id = login(email, password)
+    if not session_id:
+        session_id = login(email, password)
     calendar = TimeTreeCalendar(session_id)
     metadatas = calendar.get_metadata()
 
@@ -95,9 +102,15 @@ def main():
     if args.public_calendar:
         calendar = select_public_calendar(args.calendar_code)
     else:
-        email = resolve_email(args.email)
-        password = resolve_password()
-        calendar = select_calendar(email, password, args.calendar_code)
+        session_id = resolve_session_id()
+        if session_id:
+            calendar = select_calendar(
+                None, None, args.calendar_code, session_id=session_id
+            )
+        else:
+            email = resolve_email(args.email)
+            password = resolve_password()
+            calendar = select_calendar(email, password, args.calendar_code)
     exporter = Exporter(
         calendar,
         args.output,

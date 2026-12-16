@@ -78,6 +78,20 @@ Then, you can import the ics file to your calendar app.
   export TIMETREE_PASSWORD=password
   ```
 
+- If you are already signed in to TimeTree in your browser, you can reuse that
+  session instead of giving this tool your password. Copy the value of the
+  `_session_id` cookie for `timetreeapp.com` from your browser's developer
+  tools and pass it through an environment variable:
+
+  ```bash
+  export TIMETREE_SESSION_ID='...'
+  timetree-exporter -o path/to/output.ics
+  ```
+
+  Treat the session ID like a password: do not commit it, share it, or pass it
+  as a command-line argument. It stops working when the browser session expires
+  or you sign out.
+
 - Create separate ICS files for each label with a custom output directory.
 
   ```bash
